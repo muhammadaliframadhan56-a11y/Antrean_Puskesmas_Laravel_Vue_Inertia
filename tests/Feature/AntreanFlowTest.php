@@ -6,6 +6,7 @@ use App\Models\Antrean;
 use App\Models\Poli;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -62,6 +63,7 @@ class AntreanFlowTest extends TestCase
 
         $antrean = Antrean::firstOrFail();
         $response->assertRedirect(route('tiket', $antrean->token));
+        $this->assertNull($antrean->checkin_at);
 
         $antrean->update([
             'catatan_medis' => 'Diagnosis rahasia',
@@ -74,6 +76,7 @@ class AntreanFlowTest extends TestCase
                 ->component('Tiket')
                 ->where('tiket.kode', 'A001')
                 ->where('tiket.nama_pasien', 'Siti Aminah')
+                ->where('tiket.sudah_checkin', false)
                 ->missing('tiket.nik')
                 ->missing('tiket.no_hp')
                 ->missing('tiket.no_bpjs')
@@ -163,12 +166,12 @@ class AntreanFlowTest extends TestCase
         $dewasa = Antrean::buat($poliUmum, [
             'nama_pasien' => 'Pasien Dewasa',
             'kategori_usia' => 'dewasa',
-        ], 'online');
+        ], 'loket');
 
         $lansia = Antrean::buat($poliUmum, [
             'nama_pasien' => 'Mbah Karto',
             'kategori_usia' => 'lansia',
-        ], 'online');
+        ], 'loket');
 
         $this->assertSame(1, $dewasa->diDepan());
         $this->assertSame(0, $lansia->diDepan());
@@ -186,6 +189,158 @@ class AntreanFlowTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_pasien_online_harus_checkin_di_loket_sebelum_dipanggil_nakes(): void
+    {
+        $poli = Poli::create([
+            'kode' => 'A',
+            'nama' => 'Poli Umum',
+            'ruangan' => 'Ruang 1',
+            'rata_rata_menit' => 10,
+            'aktif' => true,
+        ]);
+
+        $petugas = User::create([
+            'name' => 'Petugas Loket',
+            'email' => 'loket@puskesmas.test',
+            'password' => 'password',
+            'role' => 'petugas',
+        ]);
+
+        $dokter = User::create([
+            'name' => 'dr. Ratna',
+            'email' => 'dokter@puskesmas.test',
+            'password' => 'password',
+            'role' => 'nakes',
+            'poli_id' => $poli->id,
+        ]);
+
+        $online = Antrean::buat($poli, [
+            'nama_pasien' => 'Rina Online',
+        ], 'online');
+
+        $this->actingAs($dokter)
+            ->post(route('nakes.panggil', $poli->id))
+            ->assertSessionHas('error');
+
+        $this->assertSame('menunggu', $online->fresh()->status);
+
+        $this->actingAs($petugas)
+            ->post(route('loket.checkin-kode'), [
+                'q' => url('/tiket/'.$online->token),
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertNotNull($online->fresh()->checkin_at);
+
+        $this->actingAs($dokter)
+            ->post(route('nakes.panggil', $poli->id))
+            ->assertSessionHas('success');
+
+        $this->assertSame('dipanggil', $online->fresh()->status);
+    }
+
+    public function test_petugas_loket_dapat_mengedit_data_dan_memindahkan_poli(): void
+    {
+        $poliUmum = Poli::create([
+            'kode' => 'A',
+            'nama' => 'Poli Umum',
+            'ruangan' => 'Ruang 1',
+            'rata_rata_menit' => 10,
+            'aktif' => true,
+        ]);
+        $poliGigi = Poli::create([
+            'kode' => 'B',
+            'nama' => 'Poli Gigi',
+            'ruangan' => 'Ruang 2',
+            'rata_rata_menit' => 15,
+            'aktif' => true,
+        ]);
+
+        $petugas = User::create([
+            'name' => 'Petugas Loket',
+            'email' => 'loket@puskesmas.test',
+            'password' => 'password',
+            'role' => 'petugas',
+        ]);
+
+        $antrean = Antrean::buat($poliUmum, [
+            'nama_pasien' => 'Budi Salah Poli',
+            'jenis_pasien' => 'umum',
+        ], 'online');
+
+        $this->actingAs($petugas)
+            ->put(route('loket.update', $antrean->id), [
+                'nama_pasien' => 'Budi Santoso',
+                'poli_id' => $poliUmum->id,
+                'jenis_pasien' => 'bpjs',
+                'no_bpjs' => '0001234567890',
+                'kategori_usia' => 'dewasa',
+            ])
+            ->assertSessionHas('success');
+
+        $antrean->refresh();
+        $this->assertSame('A001', $antrean->kode);
+        $this->assertSame('Budi Santoso', $antrean->nama_pasien);
+        $this->assertSame('bpjs', $antrean->jenis_pasien);
+
+        $this->actingAs($petugas)
+            ->put(route('loket.update', $antrean->id), [
+                'nama_pasien' => 'Budi Santoso',
+                'poli_id' => $poliGigi->id,
+                'jenis_pasien' => 'bpjs',
+                'no_bpjs' => '0001234567890',
+                'kategori_usia' => 'dewasa',
+            ])
+            ->assertSessionHas('success');
+
+        $antrean->refresh();
+        $this->assertSame($poliGigi->id, $antrean->poli_id);
+        $this->assertSame('B001', $antrean->kode);
+        $this->assertNotNull($antrean->checkin_at);
+    }
+
+    public function test_staf_dapat_mengganti_kata_sandi_mandiri_di_halaman_profil(): void
+    {
+        $this->get('/profil')->assertRedirect('/login');
+
+        $petugas = User::create([
+            'name' => 'Petugas Loket',
+            'email' => 'loket@puskesmas.test',
+            'password' => 'password',
+            'role' => 'petugas',
+        ]);
+
+        $this->actingAs($petugas)
+            ->get('/profil')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Profil')
+                ->where('profil.email', 'loket@puskesmas.test')
+            );
+
+        $this->actingAs($petugas)
+            ->from('/profil')
+            ->put('/profil/password', [
+                'current_password' => 'salah-total',
+                'password' => 'rahasia123',
+                'password_confirmation' => 'rahasia123',
+            ])
+            ->assertRedirect('/profil')
+            ->assertSessionHasErrors('current_password');
+
+        $this->actingAs($petugas)
+            ->from('/profil')
+            ->put('/profil/password', [
+                'current_password' => 'password',
+                'password' => 'rahasia123',
+                'password_confirmation' => 'rahasia123',
+            ])
+            ->assertRedirect('/profil')
+            ->assertSessionHas('success');
+
+        $this->assertTrue(Hash::check('rahasia123', $petugas->fresh()->password));
+    }
+
     public function test_halaman_login_menyembunyikan_demo_login_di_luar_local(): void
     {
         $this->get('/login')
@@ -193,6 +348,16 @@ class AntreanFlowTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Login')
                 ->where('canDemoLogin', false)
+            );
+    }
+
+    public function test_tiket_tidak_ditemukan_menampilkan_halaman_error_kustom(): void
+    {
+        $this->get('/tiket/token-tidak-ada')
+            ->assertNotFound()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Error')
+                ->where('status', 404)
             );
     }
 }

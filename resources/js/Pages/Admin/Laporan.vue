@@ -151,22 +151,22 @@ const tgl = (s) => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { day: 
                         Tidak ada riwayat data kunjungan pada rentang tanggal yang dipilih.
                     </p>
 
-                    <div v-else class="flex h-56 items-end gap-2 overflow-x-auto px-2 pb-2 pt-7">
+                    <div v-else class="relative flex h-60 items-end gap-2.5 overflow-x-auto rounded-2xl border border-slate-100 bg-slate-50/50 px-3 pb-3 pt-8">
                         <div
                             v-for="h in harian"
                             :key="h.tanggal"
-                            class="group relative flex h-full min-w-10 flex-1 flex-col items-center justify-end gap-1.5"
+                            class="group relative flex h-full min-w-11 flex-1 flex-col items-center justify-end gap-1.5"
                         >
-                            <div class="absolute -top-7 z-10 hidden whitespace-nowrap rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-white shadow-md group-hover:block">
+                            <div class="absolute -top-7 z-10 hidden whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-white shadow-lg group-hover:block">
                                 {{ h.total }} pasien ({{ h.selesai }} selesai)
                             </div>
 
                             <span class="text-[10px] font-bold tabular-nums text-slate-600">{{ h.total }}</span>
                             <div
-                                class="w-full rounded-t-lg bg-gradient-to-t from-brand-600 to-emerald-500 transition-all duration-300 group-hover:brightness-110"
+                                class="w-full max-w-10 rounded-t-xl bg-gradient-to-t from-brand-600 via-brand-500 to-emerald-400 shadow-xs transition-all duration-300 group-hover:brightness-110"
                                 :style="{ height: tinggi(h.total) }"
                             ></div>
-                            <span class="max-w-full truncate text-[10px] font-semibold text-slate-400">
+                            <span class="max-w-full truncate text-[10px] font-semibold text-slate-500">
                                 {{ tgl(h.tanggal) }}
                             </span>
                         </div>
@@ -198,37 +198,70 @@ const tgl = (s) => new Date(s + 'T00:00:00').toLocaleDateString('id-ID', { day: 
             </div>
 
             <!-- Tabel Detail Harian -->
-            <div class="card overflow-x-auto !p-0">
+            <div class="card overflow-hidden !p-0">
                 <div class="border-b border-slate-100 bg-slate-50/50 px-5 py-3.5">
                     <h3 class="text-sm font-bold text-slate-800">Tabel Rincian Data Harian</h3>
                 </div>
-                <table class="w-full text-left text-xs">
-                    <thead class="border-b border-slate-100 bg-slate-50 font-bold uppercase tracking-wider text-slate-500">
-                        <tr>
-                            <th class="px-5 py-3">Tanggal</th>
-                            <th class="px-2 py-3">Total Kunjungan</th>
-                            <th class="px-2 py-3">Selesai</th>
-                            <th class="px-2 py-3">Dilewati</th>
-                            <th class="px-2 py-3">Dibatalkan</th>
-                            <th class="px-5 py-3 text-right">Rata² Waktu Tunggu</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                        <tr v-for="h in harian" :key="h.tanggal" class="transition hover:bg-slate-50/80">
-                            <td class="px-5 py-3.5 font-bold tabular-nums text-slate-900">{{ h.tanggal }}</td>
-                            <td class="px-2 py-3.5 font-black tabular-nums text-slate-800">{{ h.total }} pasien</td>
-                            <td class="px-2 py-3.5 font-bold tabular-nums text-emerald-700">{{ h.selesai }}</td>
-                            <td class="px-2 py-3.5 font-bold tabular-nums text-orange-600">{{ h.dilewati }}</td>
-                            <td class="px-2 py-3.5 font-bold tabular-nums text-rose-600">{{ h.batal }}</td>
-                            <td class="px-5 py-3.5 text-right font-bold tabular-nums text-slate-700">
-                                {{ h.rata_tunggu ? h.rata_tunggu + ' menit' : '-' }}
-                            </td>
-                        </tr>
-                        <tr v-if="!harian.length">
-                            <td colspan="6" class="py-10 text-center text-slate-400">Tidak ada data untuk ditampilkan.</td>
-                        </tr>
-                    </tbody>
-                </table>
+
+                <!-- Mobile Card List -->
+                <div class="divide-y divide-slate-100 sm:hidden">
+                    <div v-for="h in harian" :key="`m-${h.tanggal}`" class="space-y-2 p-4 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold tabular-nums text-slate-900">{{ h.tanggal }}</span>
+                            <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-bold tabular-nums text-slate-800">{{ h.total }} pasien</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2 pt-1 text-center text-[11px]">
+                            <div class="rounded-lg bg-emerald-50 p-1.5 text-emerald-800">
+                                <span class="block text-[9px] uppercase">Selesai</span>
+                                <strong class="tabular-nums">{{ h.selesai }}</strong>
+                            </div>
+                            <div class="rounded-lg bg-orange-50 p-1.5 text-orange-700">
+                                <span class="block text-[9px] uppercase">Lewat</span>
+                                <strong class="tabular-nums">{{ h.dilewati }}</strong>
+                            </div>
+                            <div class="rounded-lg bg-rose-50 p-1.5 text-rose-700">
+                                <span class="block text-[9px] uppercase">Batal</span>
+                                <strong class="tabular-nums">{{ h.batal }}</strong>
+                            </div>
+                            <div class="rounded-lg bg-slate-50 p-1.5 text-slate-700">
+                                <span class="block text-[9px] uppercase">Tunggu</span>
+                                <strong class="tabular-nums">{{ h.rata_tunggu ? h.rata_tunggu + 'm' : '-' }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-if="!harian.length" class="py-10 text-center text-xs text-slate-400">Tidak ada data untuk ditampilkan.</p>
+                </div>
+
+                <!-- Desktop Table -->
+                <div class="hidden overflow-x-auto sm:block">
+                    <table class="w-full text-left text-xs">
+                        <thead class="border-b border-slate-100 bg-slate-50 font-bold uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-5 py-3">Tanggal</th>
+                                <th class="px-2 py-3">Total Kunjungan</th>
+                                <th class="px-2 py-3">Selesai</th>
+                                <th class="px-2 py-3">Dilewati</th>
+                                <th class="px-2 py-3">Dibatalkan</th>
+                                <th class="px-5 py-3 text-right">Rata² Waktu Tunggu</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 font-medium">
+                            <tr v-for="h in harian" :key="h.tanggal" class="transition hover:bg-slate-50/80">
+                                <td class="px-5 py-3.5 font-bold tabular-nums text-slate-900">{{ h.tanggal }}</td>
+                                <td class="px-2 py-3.5 font-black tabular-nums text-slate-800">{{ h.total }} pasien</td>
+                                <td class="px-2 py-3.5 font-bold tabular-nums text-emerald-700">{{ h.selesai }}</td>
+                                <td class="px-2 py-3.5 font-bold tabular-nums text-orange-600">{{ h.dilewati }}</td>
+                                <td class="px-2 py-3.5 font-bold tabular-nums text-rose-600">{{ h.batal }}</td>
+                                <td class="px-5 py-3.5 text-right font-bold tabular-nums text-slate-700">
+                                    {{ h.rata_tunggu ? h.rata_tunggu + ' menit' : '-' }}
+                                </td>
+                            </tr>
+                            <tr v-if="!harian.length">
+                                <td colspan="6" class="py-10 text-center text-slate-400">Tidak ada data untuk ditampilkan.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>

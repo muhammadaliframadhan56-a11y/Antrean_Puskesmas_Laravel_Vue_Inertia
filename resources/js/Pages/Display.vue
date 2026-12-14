@@ -164,11 +164,14 @@ onBeforeUnmount(() => {
     <div>
         <Head title="Layar Antrean Pasien - Monitor TV" />
 
-        <div class="flex min-h-screen select-none flex-col bg-slate-950 text-white">
+        <div class="relative flex min-h-screen select-none flex-col overflow-hidden bg-slate-950 text-white">
+            <div class="bg-grid-pattern pointer-events-none absolute inset-0 opacity-20"></div>
+            <div class="pointer-events-none absolute -top-40 left-1/3 h-96 w-96 rounded-full bg-emerald-500/10 blur-3xl"></div>
+
             <!-- Top Monitor Header -->
-            <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-slate-900/95 px-6 py-4 shadow-lg sm:px-8">
+            <header class="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/90 bg-slate-900/90 px-6 py-4 shadow-xl backdrop-blur-md sm:px-8">
                 <div class="flex items-center gap-4">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/25">
                         <HeartPulse class="h-6 w-6" />
                     </div>
                     <div>
@@ -204,7 +207,7 @@ onBeforeUnmount(() => {
                             <span>Aktifkan Suara</span>
                         </button>
                         <div v-else class="flex items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/60 px-3 py-2 text-xs font-bold text-emerald-300">
+                            <span class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-950/70 px-3 py-2 text-xs font-bold text-emerald-300">
                                 <Volume2 class="h-4 w-4" />
                                 <span>Suara Aktif</span>
                             </span>
@@ -229,7 +232,7 @@ onBeforeUnmount(() => {
                         <Minimize2 v-else class="h-4 w-4" />
                     </button>
 
-                    <div class="border-l border-slate-700 pl-4 text-right">
+                    <div class="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-2 text-right">
                         <div class="font-mono text-2xl font-black tracking-wider tabular-nums text-white sm:text-3xl">
                             {{ jam }}
                         </div>
@@ -240,30 +243,35 @@ onBeforeUnmount(() => {
                 </div>
             </header>
 
-            <!-- Last Call Spotlight Banner (If triggered during session) -->
+            <!-- Last Call Spotlight Banner -->
             <div
                 v-if="panggilanTerakhir"
-                class="border-b border-emerald-500/30 bg-emerald-950/60 px-6 py-2.5 text-center text-xs sm:text-sm"
+                class="relative z-10 border-b border-emerald-500/30 bg-gradient-to-r from-emerald-950/90 via-emerald-900/70 to-emerald-950/90 px-6 py-2.5 text-center text-xs sm:text-sm"
             >
                 <span class="font-semibold text-emerald-300">Panggilan Terakhir:</span>
-                <strong class="mx-2 rounded-md bg-emerald-500 px-2 py-0.5 font-black tabular-nums text-slate-950">
+                <strong class="mx-2 rounded-lg bg-emerald-400 px-2.5 py-0.5 font-black tabular-nums text-slate-950 shadow-xs">
                     {{ panggilanTerakhir.kode }}
                 </strong>
                 <span class="font-bold text-white">{{ panggilanTerakhir.poli }}</span>
-                <span v-if="panggilanTerakhir.ruangan" class="text-emerald-200">({{ panggilanTerakhir.ruangan }})</span>
+                <span v-if="panggilanTerakhir.ruangan" class="text-emerald-200"> ({{ panggilanTerakhir.ruangan }})</span>
                 <span class="ml-2 text-slate-400">&bull; {{ panggilanTerakhir.jam }} WIB</span>
             </div>
 
             <!-- Main Display Cards Grid -->
-            <main class="grid flex-1 items-stretch gap-6 p-6 sm:grid-cols-2 sm:p-8 lg:grid-cols-4">
+            <main class="relative z-10 grid flex-1 items-stretch gap-6 p-6 sm:grid-cols-2 sm:p-8 lg:grid-cols-4">
                 <section
                     v-for="p in papan"
                     :key="p.id"
                     class="relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 p-6 transition-all duration-300"
                     :class="p.sekarang
-                        ? 'border-emerald-400/90 bg-gradient-to-b from-slate-900 via-slate-900 to-emerald-950/80 shadow-2xl ring-4 ring-emerald-500/20'
-                        : 'border-slate-800/80 bg-slate-900/60 shadow-lg'"
+                        ? 'border-emerald-400/90 bg-gradient-to-b from-slate-900 via-slate-900 to-emerald-950/90 shadow-2xl ring-4 ring-emerald-500/20'
+                        : 'border-slate-800/80 bg-slate-900/70 shadow-lg'"
                 >
+                    <div
+                        v-if="p.sekarang"
+                        class="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-500/20 blur-2xl"
+                    ></div>
+
                     <div>
                         <div class="flex items-center justify-between">
                             <span
@@ -282,7 +290,7 @@ onBeforeUnmount(() => {
 
                     <div
                         class="my-6 rounded-2xl border p-5 text-center transition"
-                        :class="p.sekarang ? 'border-emerald-400/40 bg-emerald-500/10 shadow-inner' : 'border-slate-800 bg-slate-950/40'"
+                        :class="p.sekarang ? 'border-emerald-400/40 bg-emerald-500/10 shadow-inner' : 'border-slate-800 bg-slate-950/50'"
                     >
                         <span
                             class="text-xs font-bold uppercase tracking-widest"
@@ -292,31 +300,31 @@ onBeforeUnmount(() => {
                         </span>
                         <p
                             class="my-2 text-6xl font-black tracking-wider tabular-nums transition-all sm:text-7xl xl:text-8xl"
-                            :class="p.sekarang ? 'text-emerald-400 drop-shadow-[0_0_24px_rgba(52,211,153,0.45)]' : 'text-slate-600'"
+                            :class="p.sekarang ? 'text-emerald-400 drop-shadow-[0_0_28px_rgba(52,211,153,0.45)]' : 'text-slate-700'"
                         >
                             {{ p.sekarang ?? '—' }}
                         </p>
-                        <span v-if="p.sekarang" class="inline-block animate-pulse rounded-full bg-emerald-400/20 px-3 py-0.5 text-xs font-bold text-emerald-300">
+                        <span v-if="p.sekarang" class="inline-block animate-pulse rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-300">
                             Silakan Masuk ke Ruang Dokter
                         </span>
                         <span v-else class="text-xs text-slate-600">Menunggu giliran</span>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3 pt-2 text-center text-xs">
-                        <div class="rounded-2xl border border-slate-800 bg-slate-800/50 p-2.5">
+                        <div class="rounded-2xl border border-slate-800 bg-slate-800/60 p-3">
                             <span class="block text-[10px] font-bold uppercase text-slate-400">Berikutnya</span>
-                            <span class="text-lg font-black tabular-nums text-white">{{ p.berikutnya ?? '—' }}</span>
+                            <span class="mt-0.5 block text-lg font-black tabular-nums text-white">{{ p.berikutnya ?? '—' }}</span>
                         </div>
-                        <div class="rounded-2xl border border-slate-800 bg-slate-800/50 p-2.5">
+                        <div class="rounded-2xl border border-slate-800 bg-slate-800/60 p-3">
                             <span class="block text-[10px] font-bold uppercase text-slate-400">Sisa Antrean</span>
-                            <span class="text-lg font-black tabular-nums text-amber-400">{{ p.menunggu }}</span>
+                            <span class="mt-0.5 block text-lg font-black tabular-nums text-amber-400">{{ p.menunggu }}</span>
                         </div>
                     </div>
                 </section>
             </main>
 
             <!-- Smooth Running Text Announcement Footer -->
-            <footer class="overflow-hidden border-t border-slate-800 bg-slate-900 px-6 py-3">
+            <footer class="relative z-10 overflow-hidden border-t border-slate-800 bg-slate-900/95 px-6 py-3.5">
                 <div class="flex items-center gap-4">
                     <span class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white">
                         <Megaphone class="h-3.5 w-3.5" />

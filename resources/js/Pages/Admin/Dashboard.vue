@@ -43,7 +43,8 @@ const persen = (v, total) => (total ? Math.round((v / total) * 100) : 0);
 
             <!-- 4 Stat Counters -->
             <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <div class="card !p-5">
+                <div class="card relative overflow-hidden !p-5">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-slate-300"></div>
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Kunjungan</span>
                         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
@@ -54,7 +55,8 @@ const persen = (v, total) => (total ? Math.round((v / total) * 100) : 0);
                     <span class="mt-1 block text-[11px] text-slate-400">Kunjungan terdaftar hari ini</span>
                 </div>
 
-                <div class="card border-emerald-200 bg-emerald-50/30 !p-5">
+                <div class="card relative overflow-hidden border-emerald-200/80 bg-gradient-to-b from-white to-emerald-50/40 !p-5">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-emerald-500"></div>
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Selesai Dilayani</span>
                         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
@@ -65,7 +67,8 @@ const persen = (v, total) => (total ? Math.round((v / total) * 100) : 0);
                     <span class="mt-1 block text-[11px] text-emerald-600">Pasien telah diperiksa dokter</span>
                 </div>
 
-                <div class="card border-amber-200 bg-amber-50/30 !p-5">
+                <div class="card relative overflow-hidden border-amber-200/80 bg-gradient-to-b from-white to-amber-50/40 !p-5">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-amber-500"></div>
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Sedang Menunggu</span>
                         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
@@ -76,7 +79,8 @@ const persen = (v, total) => (total ? Math.round((v / total) * 100) : 0);
                     <span class="mt-1 block text-[11px] text-amber-600">Pasien di ruang tunggu</span>
                 </div>
 
-                <div class="card border-blue-200 bg-blue-50/30 !p-5">
+                <div class="card relative overflow-hidden border-blue-200/80 bg-gradient-to-b from-white to-blue-50/40 !p-5">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-blue-500"></div>
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-blue-700">Rata-rata Tunggu</span>
                         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700">

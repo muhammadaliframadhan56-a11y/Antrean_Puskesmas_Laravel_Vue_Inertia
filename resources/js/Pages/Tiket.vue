@@ -75,8 +75,8 @@ const langkah = computed(() => {
     const s = props.tiket.status;
     return [
         { label: 'Terdaftar', done: true, current: false },
-        { label: 'Menunggu', done: ['dipanggil', 'selesai'].includes(s), current: s === 'menunggu' },
-        { label: 'Dipanggil', done: s === 'selesai', current: s === 'dipanggil' },
+        { label: 'Check-in', done: props.tiket.sudah_checkin || ['dipanggil', 'selesai'].includes(s), current: s === 'menunggu' && !props.tiket.sudah_checkin },
+        { label: 'Dipanggil', done: s === 'selesai', current: s === 'dipanggil' || (s === 'menunggu' && props.tiket.sudah_checkin) },
         { label: 'Selesai', done: s === 'selesai', current: s === 'selesai' },
     ];
 });
@@ -85,6 +85,9 @@ const pesan = computed(() => {
     const t = props.tiket;
     switch (t.status) {
         case 'menunggu':
+            if (!t.sudah_checkin) {
+                return 'Pendaftaran online berhasil! Setibanya di Puskesmas, tunjukkan QR/kode tiket ini kepada Petugas Loket untuk verifikasi kedatangan (Check-in).';
+            }
             return t.di_depan === 0
                 ? 'Giliran Anda berikutnya! Mohon segera bersiap di depan ' + (t.poli.ruangan ?? t.poli.nama) + '.'
                 : `Ada ${t.di_depan} pasien di depan Anda. Anda dapat menunggu dengan nyaman di ruang tunggu.`;
@@ -111,7 +114,7 @@ const pesan = computed(() => {
                     <ArrowLeft class="h-4 w-4" />
                     <span>Kembali ke Beranda</span>
                 </Link>
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 font-semibold text-emerald-700">
                     <span class="h-2 w-2 animate-ping rounded-full bg-emerald-500"></span>
                     Live Update Aktif
                 </span>
@@ -119,51 +122,65 @@ const pesan = computed(() => {
 
             <!-- Medical Boarding Pass Card -->
             <div
-                class="print-ticket-container relative overflow-hidden rounded-3xl border bg-white shadow-xl transition-all"
+                class="print-ticket-container relative overflow-hidden rounded-3xl border bg-white shadow-2xl shadow-slate-900/10 transition-all"
                 :class="tiket.status === 'dipanggil' ? 'border-emerald-400 ring-4 ring-emerald-500/20' : 'border-slate-200/90'"
             >
                 <!-- Header Ticket -->
                 <div
-                    class="p-6 text-center text-white transition-colors"
+                    class="print-ticket-header relative overflow-hidden p-6 text-center text-white transition-colors"
                     :class="tiket.status === 'dipanggil'
                         ? 'bg-gradient-to-br from-emerald-600 via-brand-700 to-teal-800'
                         : 'bg-gradient-to-br from-brand-800 via-brand-900 to-slate-900'"
                 >
-                    <div class="flex items-center justify-center gap-2">
-                        <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-white/15">
-                            <HeartPulse class="h-3.5 w-3.5 text-emerald-200" />
-                        </span>
-                        <span class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-200">
-                            {{ pengaturan.nama_puskesmas || 'UPTD PUSKESMAS BANDAR JAYA BARAT' }}
-                        </span>
-                    </div>
+                    <div class="bg-grid-pattern pointer-events-none absolute inset-0 opacity-30"></div>
+                    <div class="pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400/20 blur-2xl"></div>
 
-                    <h1 class="mt-2.5 text-base font-extrabold text-white">{{ tiket.poli.nama }}</h1>
-                    <p class="text-xs text-emerald-200/90">{{ tiket.poli.ruangan ?? 'Ruang Pelayanan' }}</p>
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-center gap-2">
+                            <span class="flex h-6 w-6 items-center justify-center rounded-lg bg-white/15">
+                                <HeartPulse class="h-3.5 w-3.5 text-emerald-200" />
+                            </span>
+                            <span class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-200">
+                                {{ pengaturan.nama_puskesmas || 'UPTD PUSKESMAS BANDAR JAYA BARAT' }}
+                            </span>
+                        </div>
 
-                    <div class="my-4">
-                        <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-200/80">Nomor Antrean Anda</span>
-                        <p class="mt-1 text-6xl font-black tracking-wider tabular-nums text-white drop-shadow-sm sm:text-7xl">
-                            {{ tiket.kode }}
-                        </p>
-                    </div>
+                        <h1 class="mt-2.5 text-base font-extrabold text-white">{{ tiket.poli.nama }}</h1>
+                        <p class="text-xs text-emerald-200/90">{{ tiket.poli.ruangan ?? 'Ruang Pelayanan' }}</p>
 
-                    <div class="flex flex-wrap items-center justify-center gap-2">
-                        <StatusBadge :status="tiket.status" size="lg" />
-                        <span
-                            class="rounded-full border px-3 py-1 text-xs font-bold text-white"
-                            :class="tiket.jenis_pasien === 'bpjs'
-                                ? 'border-emerald-400/40 bg-emerald-500/25'
-                                : 'border-white/20 bg-white/15'"
-                        >
-                            {{ tiket.jenis_pasien === 'bpjs' ? 'BPJS / KIS' : 'UMUM' }}
-                        </span>
-                        <span
-                            v-if="tiket.kategori_usia === 'lansia'"
-                            class="rounded-full border border-amber-300/50 bg-amber-400/25 px-3 py-1 text-xs font-bold text-amber-100"
-                        >
-                            Prioritas Lansia
-                        </span>
+                        <div class="my-4">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-200/80">Nomor Antrean Anda</span>
+                            <p class="mt-1 text-6xl font-black tracking-wider tabular-nums text-white drop-shadow-sm sm:text-7xl">
+                                {{ tiket.kode }}
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <StatusBadge :status="tiket.status" size="lg" />
+                            <span
+                                class="rounded-full border px-3 py-1 text-xs font-bold text-white"
+                                :class="tiket.jenis_pasien === 'bpjs'
+                                    ? 'border-emerald-400/40 bg-emerald-500/25'
+                                    : 'border-white/20 bg-white/15'"
+                            >
+                                {{ tiket.jenis_pasien === 'bpjs' ? 'BPJS / KIS' : 'UMUM' }}
+                            </span>
+                            <span
+                                v-if="tiket.kategori_usia === 'lansia'"
+                                class="rounded-full border border-amber-300/50 bg-amber-400/25 px-3 py-1 text-xs font-bold text-amber-100"
+                            >
+                                Prioritas Lansia
+                            </span>
+                            <span
+                                v-if="tiket.status === 'menunggu'"
+                                class="rounded-full border px-3 py-1 text-xs font-bold"
+                                :class="tiket.sudah_checkin
+                                    ? 'border-emerald-300/40 bg-emerald-400/20 text-emerald-100'
+                                    : 'border-amber-300/50 bg-amber-400/25 text-amber-100'"
+                            >
+                                {{ tiket.sudah_checkin ? 'Sudah Check-in' : 'Belum Check-in' }}
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -180,6 +197,8 @@ const pesan = computed(() => {
                         class="rounded-2xl border p-4 text-center text-xs font-semibold leading-relaxed"
                         :class="tiket.status === 'dipanggil'
                             ? 'border-emerald-300 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/15'
+                            : tiket.status === 'menunggu' && !tiket.sudah_checkin
+                            ? 'border-amber-200 bg-amber-50/80 text-amber-900'
                             : tiket.status === 'dilewati'
                             ? 'border-orange-200 bg-orange-50 text-orange-900'
                             : 'border-slate-200 bg-slate-50 text-slate-700'"
@@ -189,12 +208,29 @@ const pesan = computed(() => {
 
                     <!-- Progress Stepper -->
                     <div class="no-print pt-1">
-                        <div class="grid grid-cols-4 gap-1.5 text-center">
-                            <div v-for="(l, i) in langkah" :key="i" class="space-y-1.5">
-                                <div
-                                    class="h-1.5 rounded-full transition-all"
-                                    :class="l.current ? 'bg-brand-600 ring-2 ring-brand-500/25' : l.done ? 'bg-brand-500' : 'bg-slate-200'"
-                                ></div>
+                        <div class="grid grid-cols-4 gap-2 text-center">
+                            <div v-for="(l, i) in langkah" :key="i" class="flex flex-col items-center gap-1.5">
+                                <div class="flex w-full items-center gap-1">
+                                    <div
+                                        class="h-1.5 flex-1 rounded-full transition-all"
+                                        :class="l.done || l.current ? 'bg-brand-500' : 'bg-slate-200'"
+                                    ></div>
+                                    <span
+                                        class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition"
+                                        :class="l.done
+                                            ? 'bg-brand-600 text-white'
+                                            : l.current
+                                            ? 'border-2 border-brand-600 bg-brand-50 text-brand-700 ring-2 ring-brand-500/20'
+                                            : 'bg-slate-200 text-slate-400'"
+                                    >
+                                        <Check v-if="l.done" class="h-3 w-3" />
+                                        <span v-else>{{ i + 1 }}</span>
+                                    </span>
+                                    <div
+                                        class="h-1.5 flex-1 rounded-full transition-all"
+                                        :class="l.done ? 'bg-brand-500' : 'bg-slate-200'"
+                                    ></div>
+                                </div>
                                 <span
                                     class="block truncate text-[10px] font-bold"
                                     :class="l.current ? 'text-brand-700' : l.done ? 'text-slate-700' : 'text-slate-400'"
@@ -237,14 +273,16 @@ const pesan = computed(() => {
 
                     <!-- Scannable QR Code -->
                     <div class="flex flex-col items-center justify-center pt-1 text-center">
-                        <img
-                            v-if="qrCodeUrl"
-                            :src="qrCodeUrl"
-                            alt="QR Code Tiket"
-                            class="h-28 w-28 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs"
-                        />
-                        <span class="mt-2 text-[11px] font-medium text-slate-500">
-                            Pindai kode QR untuk memantau status tiket di HP Anda
+                        <div class="rounded-2xl border border-slate-200/90 bg-white p-2 shadow-xs">
+                            <img
+                                v-if="qrCodeUrl"
+                                :src="qrCodeUrl"
+                                alt="QR Code Tiket"
+                                class="h-28 w-28 rounded-lg"
+                            />
+                        </div>
+                        <span class="mt-2.5 text-[11px] font-medium text-slate-500">
+                            Pindai kode QR di loket untuk check-in & pantau status langsung
                         </span>
                         <span class="mt-0.5 font-mono text-[9px] tracking-widest text-slate-400">
                             {{ tiket.token }}

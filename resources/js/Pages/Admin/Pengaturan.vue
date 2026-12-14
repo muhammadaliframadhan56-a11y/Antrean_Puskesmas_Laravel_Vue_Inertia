@@ -83,18 +83,18 @@ const simpan = () => {
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label class="label">Jam Buka Pendaftaran</label>
-                            <input v-model="form.jam_buka" class="input tabular-nums" placeholder="07:30" />
+                            <input v-model="form.jam_buka" type="time" class="input tabular-nums" />
                         </div>
                         <div>
                             <label class="label">Jam Tutup Pendaftaran</label>
-                            <input v-model="form.jam_tutup" class="input tabular-nums" placeholder="14:00" />
+                            <input v-model="form.jam_tutup" type="time" class="input tabular-nums" />
                         </div>
                     </div>
                 </div>
 
                 <!-- Layar Monitor TV Display -->
-                <div class="border-t border-slate-100 pt-5">
-                    <h3 class="mb-4 flex items-center gap-2 border-b border-slate-100 pb-2.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+                <div class="border-t border-slate-100 pt-5 space-y-3">
+                    <h3 class="flex items-center gap-2 border-b border-slate-100 pb-2.5 text-xs font-bold uppercase tracking-wider text-slate-700">
                         <Megaphone class="h-4 w-4 text-brand-600" />
                         <span>3. Pengumuman Teks Berjalan (Layar Display TV)</span>
                     </h3>
@@ -106,8 +106,26 @@ const simpan = () => {
                             class="input resize-none"
                             placeholder="Masukkan teks pengumuman yang berjalan di bagian bawah layar TV ruang tunggu..."
                         ></textarea>
-                        <p class="mt-1.5 text-xs text-slate-400">Teks ini akan otomatis muncul pada layar monitor antrean ruang tunggu (/display).</p>
+                        <p class="mt-1.5 text-xs text-slate-400">Teks ini otomatis muncul pada layar monitor antrean ruang tunggu (/display).</p>
                         <p v-if="form.errors.teks_pengumuman" class="err">{{ form.errors.teks_pengumuman }}</p>
+                    </div>
+
+                    <!-- Live Preview Running Text -->
+                    <div class="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-white">
+                        <div class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Pratinjau Tampilan Layar TV
+                        </div>
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <span class="inline-flex shrink-0 items-center gap-1 rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-black uppercase text-white">
+                                <Megaphone class="h-3 w-3" /> Pengumuman
+                            </span>
+                            <div class="relative flex-1 overflow-hidden">
+                                <div class="animate-marquee text-xs font-medium text-slate-200">
+                                    <span class="pr-16">{{ form.teks_pengumuman || 'Belum ada teks pengumuman...' }}</span>
+                                    <span class="pr-16" aria-hidden="true">{{ form.teks_pengumuman || 'Belum ada teks pengumuman...' }}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

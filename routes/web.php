@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LoketController;
 use App\Http\Controllers\NakesController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,10 +22,20 @@ Route::get('/login', [AuthController::class, 'form'])->name('login')->middleware
 Route::post('/login', [AuthController::class, 'login'])->middleware(['guest', 'throttle:6,1']);
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+// ---------- Profil & Kata Sandi Staf ----------
+Route::middleware('auth')->prefix('profil')->group(function () {
+    Route::get('/', [ProfileController::class, 'edit'])->name('profil');
+    Route::put('/', [ProfileController::class, 'update'])->name('profil.update');
+    Route::put('/password', [ProfileController::class, 'updatePassword'])->name('profil.password');
+});
+
 // ---------- Petugas Loket ----------
 Route::middleware(['auth', 'role:petugas,admin'])->prefix('loket')->group(function () {
     Route::get('/', [LoketController::class, 'index'])->name('loket');
     Route::post('/', [LoketController::class, 'simpan'])->name('loket.simpan');
+    Route::post('/checkin-kode', [LoketController::class, 'checkinKode'])->name('loket.checkin-kode');
+    Route::put('/{antrean}', [LoketController::class, 'update'])->name('loket.update');
+    Route::patch('/{antrean}/checkin', [LoketController::class, 'checkin'])->name('loket.checkin');
     Route::patch('/{antrean}/batal', [LoketController::class, 'batal'])->name('loket.batal');
 });
 

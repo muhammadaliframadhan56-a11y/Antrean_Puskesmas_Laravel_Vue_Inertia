@@ -14,7 +14,7 @@ class Antrean extends Model
 
     protected $fillable = [
         'token', 'poli_id', 'tanggal', 'nomor', 'kode', 'nama_pasien', 'nik', 'no_hp',
-        'keluhan', 'status', 'sumber', 'panggil_count', 'dipanggil_at', 'selesai_at',
+        'keluhan', 'status', 'sumber', 'panggil_count', 'dipanggil_at', 'checkin_at', 'selesai_at',
         'jenis_pasien', 'no_bpjs', 'kategori_usia', 'catatan_medis', 'tindakan_resep',
     ];
 
@@ -23,6 +23,7 @@ class Antrean extends Model
         return [
             'tanggal' => 'date',
             'dipanggil_at' => 'datetime',
+            'checkin_at' => 'datetime',
             'selesai_at' => 'datetime',
         ];
     }
@@ -62,6 +63,7 @@ class Antrean extends Model
                         'kategori_usia' => $data['kategori_usia'] ?? 'dewasa',
                         'status' => 'menunggu',
                         'sumber' => $sumber,
+                        'checkin_at' => $sumber === 'loket' ? now() : null,
                     ]);
                 });
             } catch (QueryException $e) {
@@ -72,7 +74,64 @@ class Antrean extends Model
         }
     }
 
-    /** Jumlah pasien yang masih mendahului tiket ini (memperhitungkan prioritas lansia). */
+    /**
+     * Perbarui data pasien dan pindahkan ke poli baru dengan nomor antrean baru jika poli berubah.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function perbaruiAtauPindah(Poli $poliTujuan, array $data): bool
+    {
+        $pindahPoli = $poliTujuan->id !== $this->poli_id;
+
+        if (! $pindahPoli) {
+            $this->update([
+                'nama_pasien' => $data['nama_pasien'],
+                'nik' => $data['nik'] ?? null,
+                'no_hp' => $data['no_hp'] ?? null,
+                'keluhan' => $data['keluhan'] ?? null,
+                'jenis_pasien' => $data['jenis_pasien'] ?? $this->jenis_pasien ?? 'umum',
+                'no_bpjs' => ($data['jenis_pasien'] ?? $this->jenis_pasien) === 'bpjs' ? ($data['no_bpjs'] ?? null) : null,
+                'kategori_usia' => $data['kategori_usia'] ?? $this->kategori_usia ?? 'dewasa',
+            ]);
+
+            return false;
+        }
+
+        for ($i = 0; $i < 5; $i++) {
+            try {
+                DB::transaction(function () use ($poliTujuan, $data) {
+                    $nomor = (int) static::where('poli_id', $poliTujuan->id)
+                        ->whereDate('tanggal', $this->tanggal)
+                        ->max('nomor') + 1;
+
+                    $this->update([
+                        'poli_id' => $poliTujuan->id,
+                        'nomor' => $nomor,
+                        'kode' => $poliTujuan->kode.str_pad((string) $nomor, 3, '0', STR_PAD_LEFT),
+                        'nama_pasien' => $data['nama_pasien'],
+                        'nik' => $data['nik'] ?? null,
+                        'no_hp' => $data['no_hp'] ?? null,
+                        'keluhan' => $data['keluhan'] ?? null,
+                        'jenis_pasien' => $data['jenis_pasien'] ?? $this->jenis_pasien ?? 'umum',
+                        'no_bpjs' => ($data['jenis_pasien'] ?? $this->jenis_pasien) === 'bpjs' ? ($data['no_bpjs'] ?? null) : null,
+                        'kategori_usia' => $data['kategori_usia'] ?? $this->kategori_usia ?? 'dewasa',
+                        'status' => 'menunggu',
+                        'checkin_at' => $this->checkin_at ?? now(),
+                    ]);
+                });
+
+                return true;
+            } catch (QueryException $e) {
+                if ($i === 4) {
+                    throw $e;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /** Jumlah pasien yang masih mendahului tiket ini (memperhitungkan check-in dan prioritas lansia). */
     public function diDepan(): int
     {
         if ($this->status !== 'menunggu') {
@@ -81,9 +140,12 @@ class Antrean extends Model
 
         $baseQuery = static::where('poli_id', $this->poli_id)
             ->whereDate('tanggal', $this->tanggal)
-            ->where('status', 'menunggu');
+            ->where('status', 'menunggu')
+            ->whereNotNull('checkin_at');
 
-        if ($this->kategori_usia === 'lansia') {
+        if ($this->checkin_at === null) {
+            $menunggu = $baseQuery->count();
+        } elseif ($this->kategori_usia === 'lansia') {
             $menunggu = $baseQuery
                 ->where('kategori_usia', 'lansia')
                 ->where('nomor', '<', $this->nomor)
@@ -137,6 +199,8 @@ class Antrean extends Model
             'kategori_usia' => $this->kategori_usia ?? 'dewasa',
             'status' => $this->status,
             'sumber' => $this->sumber,
+            'sudah_checkin' => $this->checkin_at !== null,
+            'jam_checkin' => $this->checkin_at?->format('H:i'),
             'jam_daftar' => $this->created_at?->format('H:i'),
             'tanggal' => $this->tanggal->copy()->locale('id')->translatedFormat('l, d F Y'),
             'bisa_dibatalkan' => $this->status === 'menunggu' && $this->tanggal->isToday(),

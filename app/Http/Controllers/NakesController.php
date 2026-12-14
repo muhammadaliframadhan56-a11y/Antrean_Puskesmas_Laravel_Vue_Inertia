@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Antrean;
 use App\Models\Poli;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class NakesController extends Controller
 {
@@ -18,6 +20,11 @@ class NakesController extends Controller
         return $id ? Poli::find($id) : null;
     }
 
+    /**
+     * Format data antrean untuk panel dokter/nakes.
+     *
+     * @return array<string, mixed>
+     */
     private function item(Antrean $a): array
     {
         return [
@@ -31,12 +38,15 @@ class NakesController extends Controller
             'catatan_medis' => $a->catatan_medis,
             'tindakan_resep' => $a->tindakan_resep,
             'status' => $a->status,
+            'sumber' => $a->sumber,
+            'sudah_checkin' => $a->checkin_at !== null,
+            'jam_checkin' => $a->checkin_at?->format('H:i'),
             'jam' => $a->created_at->format('H:i'),
             'panggil_count' => $a->panggil_count,
         ];
     }
 
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $poli = $this->poliAktif($request);
         $semuaPoli = $request->user()->role === 'admin'
@@ -52,14 +62,19 @@ class NakesController extends Controller
                 ->orderBy('nomor')
                 ->get();
 
+            $menungguSiap = $hariIni->where('status', 'menunggu')->filter(fn (Antrean $a) => $a->checkin_at !== null)->values();
+            $belumCheckin = $hariIni->where('status', 'menunggu')->filter(fn (Antrean $a) => $a->checkin_at === null)->sortBy('nomor')->values();
+
             $props += [
                 'sekarang' => ($s = $hariIni->firstWhere('status', 'dipanggil')) ? $this->item($s) : null,
-                'menunggu' => $hariIni->where('status', 'menunggu')->values()->map(fn ($a) => $this->item($a)),
-                'dilewati' => $hariIni->where('status', 'dilewati')->values()->map(fn ($a) => $this->item($a)),
+                'menunggu' => $menungguSiap->map(fn (Antrean $a) => $this->item($a)),
+                'belumCheckin' => $belumCheckin->map(fn (Antrean $a) => $this->item($a)),
+                'dilewati' => $hariIni->where('status', 'dilewati')->values()->map(fn (Antrean $a) => $this->item($a)),
                 'ringkas' => [
                     'total' => $hariIni->whereNotIn('status', ['batal'])->count(),
                     'selesai' => $hariIni->where('status', 'selesai')->count(),
-                    'menunggu' => $hariIni->where('status', 'menunggu')->count(),
+                    'menunggu' => $menungguSiap->count(),
+                    'belum_checkin' => $belumCheckin->count(),
                 ],
             ];
         }
@@ -80,7 +95,7 @@ class NakesController extends Controller
         return Antrean::hariIni()->where('poli_id', $poliId)->where('status', 'dipanggil')->exists();
     }
 
-    public function panggilBerikutnya(Request $request, Poli $poli)
+    public function panggilBerikutnya(Request $request, Poli $poli): RedirectResponse
     {
         $user = $request->user();
         if ($user->role === 'nakes' && $user->poli_id !== $poli->id) {
@@ -93,12 +108,13 @@ class NakesController extends Controller
         $berikut = Antrean::hariIni()
             ->where('poli_id', $poli->id)
             ->where('status', 'menunggu')
+            ->whereNotNull('checkin_at')
             ->orderByRaw("CASE WHEN kategori_usia = 'lansia' THEN 0 ELSE 1 END")
             ->orderBy('nomor')
             ->first();
 
         if (! $berikut) {
-            return back()->with('error', 'Tidak ada pasien yang menunggu.');
+            return back()->with('error', 'Tidak ada pasien yang sudah check-in dan siap dipanggil.');
         }
 
         $berikut->update(['status' => 'dipanggil', 'dipanggil_at' => now(), 'panggil_count' => 1]);
@@ -106,7 +122,7 @@ class NakesController extends Controller
         return back()->with('success', 'Memanggil '.$berikut->kode.' – '.$berikut->nama_pasien);
     }
 
-    public function panggilUlang(Request $request, Antrean $antrean)
+    public function panggilUlang(Request $request, Antrean $antrean): RedirectResponse
     {
         $this->izin($request, $antrean);
         if ($antrean->status !== 'dipanggil') {
@@ -117,7 +133,7 @@ class NakesController extends Controller
         return back()->with('success', 'Memanggil ulang '.$antrean->kode);
     }
 
-    public function panggilLewati(Request $request, Antrean $antrean)
+    public function panggilLewati(Request $request, Antrean $antrean): RedirectResponse
     {
         $this->izin($request, $antrean);
         if ($antrean->status !== 'dilewati') {
@@ -126,12 +142,17 @@ class NakesController extends Controller
         if ($this->sudahAdaYangDipanggil($antrean->poli_id)) {
             return back()->with('error', 'Selesaikan pasien yang sedang dipanggil terlebih dahulu.');
         }
-        $antrean->update(['status' => 'dipanggil', 'dipanggil_at' => now(), 'panggil_count' => $antrean->panggil_count + 1]);
+        $antrean->update([
+            'status' => 'dipanggil',
+            'dipanggil_at' => now(),
+            'checkin_at' => $antrean->checkin_at ?? now(),
+            'panggil_count' => $antrean->panggil_count + 1,
+        ]);
 
         return back()->with('success', 'Memanggil kembali '.$antrean->kode);
     }
 
-    public function lewati(Request $request, Antrean $antrean)
+    public function lewati(Request $request, Antrean $antrean): RedirectResponse
     {
         $this->izin($request, $antrean);
         if ($antrean->status !== 'dipanggil') {
@@ -142,7 +163,7 @@ class NakesController extends Controller
         return back()->with('success', $antrean->kode.' dilewati.');
     }
 
-    public function selesai(Request $request, Antrean $antrean)
+    public function selesai(Request $request, Antrean $antrean): RedirectResponse
     {
         $this->izin($request, $antrean);
         if ($antrean->status !== 'dipanggil') {

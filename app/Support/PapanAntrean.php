@@ -24,6 +24,7 @@ class PapanAntrean
             $items = $hariIni->get($poli->id, collect());
             $sekarang = $items->firstWhere('status', 'dipanggil');
             $berikut = $items->where('status', 'menunggu')
+                ->filter(fn (Antrean $a) => $a->checkin_at !== null)
                 ->sortBy(fn (Antrean $a) => ($a->kategori_usia === 'lansia' ? '0-' : '1-').str_pad((string) $a->nomor, 6, '0', STR_PAD_LEFT))
                 ->first();
 

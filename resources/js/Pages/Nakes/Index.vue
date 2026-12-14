@@ -19,11 +19,12 @@ const props = defineProps({
     semuaPoli: Array,
     sekarang: Object,
     menunggu: Array,
+    belumCheckin: { type: Array, default: () => [] },
     dilewati: Array,
     ringkas: Object,
 });
 
-usePoll(4000, { only: ['sekarang', 'menunggu', 'dilewati', 'ringkas'] });
+usePoll(4000, { only: ['sekarang', 'menunggu', 'belumCheckin', 'dilewati', 'ringkas'] });
 
 const opt = { preserveScroll: true };
 const panggil = () => router.post(`/nakes/poli/${props.poli.id}/panggil`, {}, opt);
@@ -161,9 +162,12 @@ onBeforeUnmount(() => clearInterval(timerDurasi));
                             </span>
                         </div>
 
-                        <div v-if="sekarang" class="rounded-2xl border border-emerald-200 bg-gradient-to-b from-white to-emerald-50/50 p-6 text-center">
-                            <span class="text-xs font-bold uppercase tracking-widest text-emerald-700">Nomor Antrean</span>
-                            <p class="my-2 text-7xl font-black tabular-nums text-brand-800">{{ sekarang.kode }}</p>
+                        <div v-if="sekarang" class="relative overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-b from-emerald-50/40 via-white to-emerald-50/60 p-6 text-center shadow-xs">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/90 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-emerald-800">
+                                <span class="h-1.5 w-1.5 animate-ping rounded-full bg-emerald-600"></span>
+                                Nomor Antrean Aktif
+                            </span>
+                            <p class="my-3 text-7xl font-black tracking-tight tabular-nums text-brand-800">{{ sekarang.kode }}</p>
                             <h3 class="text-xl font-extrabold text-slate-900">{{ sekarang.nama_pasien }}</h3>
 
                             <div class="mt-2.5 flex flex-wrap items-center justify-center gap-2">
@@ -248,13 +252,13 @@ onBeforeUnmount(() => clearInterval(timerDurasi));
                         <div class="card">
                             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                                 <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">
-                                    Daftar Menunggu ({{ menunggu.length }})
+                                    Siap Dipanggil ({{ menunggu.length }})
                                 </h2>
-                                <span class="text-xs text-slate-400">Urut nomor antrean</span>
+                                <span class="text-xs text-slate-400">Sudah check-in</span>
                             </div>
 
                             <p v-if="!menunggu.length" class="py-8 text-center text-xs text-slate-400">
-                                Tidak ada pasien yang sedang menunggu di poli ini.
+                                Tidak ada pasien yang sudah check-in dan menunggu di poli ini.
                             </p>
 
                             <ul v-else class="max-h-80 divide-y divide-slate-100 overflow-y-auto pt-1">
@@ -313,6 +317,29 @@ onBeforeUnmount(() => clearInterval(timerDurasi));
                                     >
                                         Panggil Lagi
                                     </button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div v-if="belumCheckin.length" class="card border-slate-200/80 bg-slate-50/70">
+                            <div class="flex items-center justify-between border-b border-slate-200/70 pb-3">
+                                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                    Daftar Online · Belum Check-in ({{ belumCheckin.length }})
+                                </h2>
+                                <span class="text-[11px] text-slate-400">Menunggu verifikasi di Loket</span>
+                            </div>
+
+                            <ul class="max-h-48 divide-y divide-slate-200/60 overflow-y-auto pt-1">
+                                <li v-for="a in belumCheckin" :key="a.id" class="flex items-center justify-between py-2.5 text-xs">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="rounded-lg bg-slate-200/80 px-2 py-1 font-black tabular-nums text-slate-700">
+                                            {{ a.kode }}
+                                        </span>
+                                        <span class="font-semibold text-slate-700">{{ a.nama_pasien }}</span>
+                                    </div>
+                                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                                        Belum Tiba
+                                    </span>
                                 </li>
                             </ul>
                         </div>

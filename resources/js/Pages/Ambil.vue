@@ -52,14 +52,34 @@ const estimasiPreview = computed(() => {
 
         <div class="mx-auto max-w-6xl space-y-6">
             <!-- Breadcrumb & Title -->
-            <div>
-                <nav class="mb-2 flex items-center gap-1.5 text-xs text-slate-500">
-                    <Link href="/" class="hover:text-brand-700">Beranda</Link>
-                    <ChevronRight class="h-3.5 w-3.5 text-slate-400" />
-                    <span class="font-semibold text-slate-800">Pendaftaran Antrean</span>
-                </nav>
-                <h1 class="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Pendaftaran Antrean Pasien Mandiri</h1>
-                <p class="mt-1 text-sm text-slate-500">Daftarkan kunjungan poliklinik Anda untuk mendapatkan nomor antrean dan estimasi jam periksa dokter.</p>
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <nav class="mb-2 flex items-center gap-1.5 text-xs text-slate-500">
+                        <Link href="/" class="hover:text-brand-700">Beranda</Link>
+                        <ChevronRight class="h-3.5 w-3.5 text-slate-400" />
+                        <span class="font-semibold text-slate-800">Pendaftaran Antrean</span>
+                    </nav>
+                    <h1 class="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Pendaftaran Antrean Pasien Mandiri</h1>
+                    <p class="mt-1 text-sm text-slate-500">Daftarkan kunjungan poliklinik Anda untuk mendapatkan nomor antrean dan estimasi jam periksa dokter.</p>
+                </div>
+
+                <!-- Step Progress Pills -->
+                <div class="hidden items-center gap-2 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold shadow-2xs sm:flex">
+                    <span class="inline-flex items-center gap-1.5" :class="form.poli_id ? 'text-brand-700' : 'text-slate-400'">
+                        <span class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black" :class="form.poli_id ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-600'">1</span>
+                        Poli
+                    </span>
+                    <ChevronRight class="h-3.5 w-3.5 text-slate-300" />
+                    <span class="inline-flex items-center gap-1.5 text-brand-700">
+                        <span class="flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[10px] font-black text-white">2</span>
+                        Kepesertaan
+                    </span>
+                    <ChevronRight class="h-3.5 w-3.5 text-slate-300" />
+                    <span class="inline-flex items-center gap-1.5" :class="form.nama_pasien.trim().length >= 3 ? 'text-brand-700' : 'text-slate-400'">
+                        <span class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black" :class="form.nama_pasien.trim().length >= 3 ? 'bg-brand-600 text-white' : 'bg-slate-200 text-slate-600'">3</span>
+                        Identitas
+                    </span>
+                </div>
             </div>
 
             <div class="grid items-start gap-8 lg:grid-cols-12">
@@ -79,13 +99,13 @@ const estimasiPreview = computed(() => {
                                 @click="form.poli_id = p.id"
                                 class="group relative flex cursor-pointer flex-col justify-between rounded-2xl border p-4 transition-all"
                                 :class="form.poli_id === p.id
-                                    ? 'border-brand-600 bg-brand-50/60 shadow-xs ring-2 ring-brand-500/20'
-                                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'"
+                                    ? 'border-brand-600 bg-brand-50/70 shadow-xs ring-2 ring-brand-500/20'
+                                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'"
                             >
                                 <div class="flex items-center justify-between">
                                     <span
                                         class="flex h-8 w-8 items-center justify-center rounded-xl text-sm font-black transition"
-                                        :class="form.poli_id === p.id ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'"
+                                        :class="form.poli_id === p.id ? 'bg-brand-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700'"
                                     >
                                         {{ p.kode }}
                                     </span>
@@ -219,16 +239,25 @@ const estimasiPreview = computed(() => {
                     </div>
                 </form>
 
-                <!-- Sticky Sidebar: Live Preview & Guidelines -->
+                <!-- Sticky Sidebar: Boarding Pass Live Preview & Guidelines -->
                 <div class="space-y-5 lg:sticky lg:top-24 lg:col-span-5">
-                    <div class="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-md">
-                        <div class="bg-gradient-to-r from-brand-700 to-emerald-800 p-5 text-white">
-                            <div class="flex items-center justify-between text-xs text-emerald-200">
-                                <span class="font-bold uppercase tracking-wider">Preview Tiket Anda</span>
-                                <span class="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">HARI INI</span>
+                    <div class="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5">
+                        <div class="relative bg-gradient-to-br from-brand-700 via-brand-800 to-emerald-900 p-5 text-white">
+                            <div class="bg-grid-pattern pointer-events-none absolute inset-0 opacity-30"></div>
+                            <div class="relative z-10">
+                                <div class="flex items-center justify-between text-xs text-emerald-200">
+                                    <span class="font-bold uppercase tracking-wider">Preview Tiket Anda</span>
+                                    <span class="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">HARI INI</span>
+                                </div>
+                                <h3 class="mt-2 text-lg font-black">{{ poliTerpilih?.nama ?? 'Pilih Poliklinik' }}</h3>
+                                <p class="text-xs text-emerald-100">{{ poliTerpilih?.ruangan ?? 'Ruang Pelayanan' }}</p>
                             </div>
-                            <h3 class="mt-2 text-lg font-black">{{ poliTerpilih?.nama ?? 'Pilih Poliklinik' }}</h3>
-                            <p class="text-xs text-emerald-100">{{ poliTerpilih?.ruangan ?? 'Ruang Pelayanan' }}</p>
+                        </div>
+
+                        <!-- Perforated Divider -->
+                        <div class="relative flex items-center justify-center border-t border-dashed border-slate-300 bg-white py-1">
+                            <div class="absolute -left-3 h-6 w-6 rounded-full border-r border-slate-200 bg-slate-50 shadow-inner"></div>
+                            <div class="absolute -right-3 h-6 w-6 rounded-full border-l border-slate-200 bg-slate-50 shadow-inner"></div>
                         </div>
 
                         <div class="space-y-4 p-6">
@@ -239,7 +268,7 @@ const estimasiPreview = computed(() => {
                                 </p>
                                 <div class="mt-2 flex items-center justify-center gap-1.5">
                                     <span class="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-bold text-amber-800">
-                                        Status: Menunggu
+                                        Perlu Check-in di Loket
                                     </span>
                                     <span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold uppercase text-slate-700">
                                         {{ form.jenis_pasien }}
@@ -280,15 +309,11 @@ const estimasiPreview = computed(() => {
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="font-bold text-brand-600">&bull;</span>
-                                <span>Mohon hadir di ruang tunggu poliklinik <strong>10–15 menit</strong> sebelum estimasi jam panggilan.</span>
+                                <span>Setibanya di Puskesmas, lakukan <strong>Check-in</strong> di Loket agar nomor masuk daftar panggil dokter.</span>
                             </li>
                             <li class="flex items-start gap-2">
                                 <span class="font-bold text-brand-600">&bull;</span>
                                 <span>Peserta BPJS Kesehatan harap membawa KTP/KK dan kartu BPJS aktif.</span>
-                            </li>
-                            <li class="flex items-start gap-2">
-                                <span class="font-bold text-brand-600">&bull;</span>
-                                <span>Jika nomor terlewat, lapor ke petugas agar dapat dipanggil kembali.</span>
                             </li>
                         </ul>
                     </div>
